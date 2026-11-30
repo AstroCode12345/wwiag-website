@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-V = "20261129k"  # bump when styles.css or app.js change
+V = "20261129l"  # bump when styles.css or app.js change
 
 # Trial (2026-11-29): a light cream in the soft bands instead of grey.
 # Set to "" and rebuild to go back to grey. The colours are in styles.css
@@ -21,6 +21,9 @@ V = "20261129k"  # bump when styles.css or app.js change
 ACCENT = "cream"
 
 OLD = "https://www.wwiag.org"
+# Where the new site will live. Link previews (og:image, og:url) need full
+# addresses, so change this if the site is served from somewhere else.
+SITE = "https://www.wwiag.org"
 FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdOqO47p-yDfu2wRSDZSnw6XMIa7HGrY1lY-d34ZkPhdkEosg/viewform"
 POSTER = OLD + "/include/WinterPotluckdinner.png"
 MEMBERSHIP_PDF = OLD + "/include/WWIAG_Membership_Form.pdf"
@@ -88,6 +91,7 @@ def shell(path, title, desc, body, hero=""):
         for label, href in NAV
     )
     full_title = "Weston-Wayland Interfaith Action Group" if path == "/" else f"{title} | WWIAG"
+    page_path = "/404.html" if path == "/404" else path
     return f"""<!doctype html>
 <html lang="en"{f' data-accent="{ACCENT}"' if ACCENT else ""}>
 <head>
@@ -96,6 +100,17 @@ def shell(path, title, desc, body, hero=""):
 <title>{esc(full_title)}</title>
 <meta name="description" content="{esc(desc)}">
 <meta name="theme-color" content="#990033">
+<link rel="canonical" href="{SITE}{page_path}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Weston-Wayland Interfaith Action Group">
+<meta property="og:title" content="{esc(full_title)}">
+<meta property="og:description" content="{esc(desc)}">
+<meta property="og:url" content="{SITE}{page_path}">
+<meta property="og:image" content="{SITE}/og-image.png?v={V}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="WWIAG: Building Community Through Understanding">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg?v={V}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v={V}">

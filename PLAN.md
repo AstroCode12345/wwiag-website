@@ -14,6 +14,7 @@ Rebuild of www.wwiag.org for the **Weston-Wayland Interfaith Action Group**, sta
 - `_source/html/` holds the 13 captured old pages (gitignored). They are the source of truth for wording.
 - Serve with `python3 serve.py` (no-store, port 8260, `wwiag` in launch.json). Unknown addresses get `404.html`.
 - `?v=` stamp is `V` in `tools/build.py`; bump it when `styles.css` or `app.js` change.
+- Link previews: every page has Open Graph and Twitter tags pointing at `og-image.png` (1200x630). The card is `tools/og.html`, rendered by `sh tools/make_og.sh` (headless Chrome, needs `serve.py` running) so it uses the site's real fonts. The tags need full addresses, set by `SITE` in `tools/build.py` (now `https://www.wwiag.org`), so **previews only work once the site is live at that address**; change `SITE` if it is hosted elsewhere first.
 - Icons: `favicon.svg` (maroon square, white eight-point star) plus `favicon.ico`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` drawn to match by `tools/make_icons.py` (`uv run --with pillow python -I tools/make_icons.py`). Change the shape in both if it changes. `site.webmanifest` lists the large ones. A placeholder until WWIAG supplies its round emblem as a file.
 
 ## Confirmed facts (from the old site)

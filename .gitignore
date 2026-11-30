@@ -1,0 +1,5 @@
+# Captured pages of the old wwiag.org, kept locally as the source of truth.
+_source/html/
+
+# Python cache
+__pycache__/

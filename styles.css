@@ -49,7 +49,7 @@ h3 { font-size: 22px; letter-spacing: -0.01em; }
 .top__in { display: flex; align-items: center; gap: 24px; min-height: 76px; position: relative; }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); min-width: 0; }
 .brand:hover { color: var(--ink); }
-.brand__mark { width: 38px; height: 38px; flex: none; color: var(--maroon); }
+.brand__mark { width: 46px; height: auto; flex: none; }
 .brand__name { display: block; font: 700 21px/1.05 var(--serif); color: var(--maroon); letter-spacing: .02em; }
 .brand__tag { display: block; font-size: 13px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
 .nav { margin-left: auto; display: flex; gap: 4px; }
@@ -98,14 +98,32 @@ h3 { font-size: 22px; letter-spacing: -0.01em; }
 
 .split { display: grid; grid-template-columns: 1fr 1.7fr; gap: clamp(28px, 6vw, 80px); align-items: start; }
 .split__head p { color: var(--muted); margin: 14px 0 0; max-width: 40ch; }
-.recent { display: grid; grid-template-columns: minmax(220px, 280px) 1fr; gap: clamp(24px, 3vw, 36px); align-items: start; }
-.recent__img { display: block; border-radius: 10px; overflow: hidden; box-shadow: 0 14px 36px -16px rgba(31, 27, 28, .4); transition: transform .2s, box-shadow .2s; }
-.recent__img:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -16px rgba(31, 27, 28, .45); }
-.recent h3 { margin-top: 8px; font-size: 26px; }
-.recent p { margin: 8px 0 0; color: var(--muted); }
-.recent .recent__when { color: var(--ink); font-weight: 600; margin-top: 10px; }
-.recent .recent__next { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 16px; }
-.recent__next a { font-weight: 600; white-space: nowrap; }
+/* Upcoming events: filled from content.json by content.js (and by the
+   build). Each event is a flyer beside its details, or the details alone. */
+.event { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: clamp(24px, 3vw, 36px); align-items: start; padding: 32px 0; border-top: 1px solid var(--line); }
+.event:first-child { padding-top: 0; border-top: 0; }
+.event:last-child { padding-bottom: 0; }
+.event--text { grid-template-columns: 1fr; }
+.event__flyer { display: block; border-radius: 10px; overflow: hidden; box-shadow: 0 14px 36px -16px rgba(31, 27, 28, .4); transition: transform .2s, box-shadow .2s; }
+.event__flyer:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -16px rgba(31, 27, 28, .45); }
+.event__when { display: flex; flex-wrap: wrap; gap: 2px 0; margin: 0; font-size: 13.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--maroon); }
+.event__when span + span::before { content: "\00b7"; margin: 0 10px; }
+.event h3 { margin-top: 10px; font-size: clamp(24px, 2.6vw, 30px); }
+.event__place { margin: 12px 0 0; color: var(--ink); font-weight: 600; }
+.event__desc { margin: 8px 0 0; color: var(--muted); }
+.event .btns { margin-top: 22px; }
+
+/* Nothing coming up: the placeholder, with the most recent program under it. */
+.event-empty { background: var(--bg-soft); border-radius: var(--radius); padding: clamp(26px, 3.4vw, 40px); }
+.event-empty h3 { font-size: clamp(24px, 2.6vw, 30px); }
+.event-empty p { margin: 10px 0 0; color: var(--muted); }
+.event-empty p a { font-weight: 600; }
+.event-empty__last { display: grid; gap: 4px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+:root[data-accent="cream"] .event-empty__last { border-top-color: var(--cream-line); }
+.event-empty__title { font: 600 20px/1.35 var(--serif); }
+.event-empty__title::after { content: " \2192"; color: var(--maroon); }
+.event-empty__date { color: var(--muted); font-size: 16px; }
+.event-empty__last:hover .event-empty__title { color: var(--maroon); }
 
 .signup { background: var(--maroon); color: #fff; padding: clamp(44px, 6vw, 64px) 0; }
 .signup__in { display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
@@ -159,6 +177,7 @@ a.card:hover h3 { color: var(--maroon); }
 .decades a { flex: none; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 15px; padding: 14px 12px; white-space: nowrap; border-bottom: 2px solid transparent; }
 .decades a:hover { color: var(--maroon); }
 .decades a.is-here { color: var(--maroon); border-bottom-color: var(--maroon); }
+.archive { padding-bottom: 56px; }
 .decade { padding-top: clamp(48px, 6vw, 72px); }
 .decade__title { font-size: clamp(30px, 3.6vw, 40px); display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
 .decade__title small { font: 500 16px var(--sans); color: var(--muted); letter-spacing: 0; }
@@ -241,9 +260,8 @@ address { font-style: normal; font: 600 20px/1.45 var(--serif); margin-top: 8px;
   .year { grid-template-columns: 1fr; gap: 6px; padding: 24px 0; }
   .year__num { position: static; }
   .ev { grid-template-columns: 1fr; gap: 2px; }
-  .recent { grid-template-columns: 1fr; gap: 22px; }
-  .recent__img { max-width: 300px; }
-  .recent h3 { font-size: 23px; }
+  .event { grid-template-columns: 1fr; gap: 22px; }
+  .event__flyer { max-width: 300px; }
   .linklist li a { flex-direction: column; align-items: flex-start; gap: 0; }
   .foot-site__grid { grid-template-columns: 1fr; }
   .btns .btn, .signup .btn { flex: 1 1 100%; width: 100%; }

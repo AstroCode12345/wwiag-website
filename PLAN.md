@@ -12,19 +12,27 @@ Rebuild of www.wwiag.org for the **Weston-Wayland Interfaith Action Group**, sta
   `uv run --with beautifulsoup4 python -I tools/extract_events.py`
   The old HTML is broken in places (rows closed with `<td><tr>`, a missing `<tr>`, footnotes outside their tables), so the extractor walks rows in document order and repairs those two tags first. Checked: every word of the four archive pages appears in the JSON, and the row counts match the old pages (63, 74, 34, 2).
 - `_source/html/` holds the 13 captured old pages (gitignored). They are the source of truth for wording.
+- **`content.json` holds what the admin page will edit** (ICB Wayland method, his call 2026-12-07): `events` (date `YYYY-MM-DD`, title, time, place, description with one line per line, optional flyer and flyerAlt, optional signupUrl and signupLabel that become a button) and `planningGroup` (`year`, and members with title, first, last, honorary). `content.js` fetches it on every page load; `tools/build.py` writes the same thing into the HTML as of the build date, so the page is right before the fetch and without JavaScript. Keep the two in step.
+- **Events move themselves.** An event dated today or later shows under Upcoming Events on the home and Programs pages (soonest first, several at once). From the next day it shows on Past events under its year, text only (no flyer), and the placeholder takes over when nothing is upcoming. Nothing has to be edited. Content events carry `data-c` in the archive so `content.js` can take them out and put them back. Decades are 1988 to 2000, then by tens; the one still running is labelled "Since 2021". Add `?today=YYYY-MM-DD` to any address to see the site as of that day.
+- **Past events stay in `content.json`.** They are the archive's record from 2025 on, so the admin page can reword them but never delete them (its server refuses).
+- **The admin page is its own app: `Projects/wwiag-admin/`** (Next.js 14, own git repo, built 2026-12-11). See its README for how it works, its rules and going live, and `HOW-TO-UPDATE-THE-WEBSITE.md` there for the volunteers' guide.
+- Planning Group names are sorted by last name, then first name, in both scripts, and the grid fills row by row (left to right). Last names with a space sort by their first letter, so Mendler de Suarez is under M.
 - Serve with `python3 serve.py` (no-store, port 8260, `wwiag` in launch.json). Unknown addresses get `404.html`.
 - `?v=` stamp is `V` in `tools/build.py`; bump it when `styles.css` or `app.js` change.
 - Link previews: every page has Open Graph and Twitter tags pointing at `og-image.png` (1200x630). The card is `tools/og.html`, rendered by `sh tools/make_og.sh` (headless Chrome, needs `serve.py` running) so it uses the site's real fonts. The tags need full addresses, set by `SITE` in `tools/build.py` (now `https://www.wwiag.org`), so **previews only work once the site is live at that address**; change `SITE` if it is hosted elsewhere first.
-- Icons: `favicon.svg` (maroon square, white eight-point star) plus `favicon.ico`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` drawn to match by `tools/make_icons.py` (`uv run --with pillow python -I tools/make_icons.py`). Change the shape in both if it changes. `site.webmanifest` lists the large ones. A placeholder until WWIAG supplies its round emblem as a file.
+- **Logo:** WWIAG supplied it as a soft 735x686 PNG (`tools/logo/logo-original.png`: five figures in a circle in navy, teal, gold, maroon and green over a navy WWIAG wordmark). The mark is redrawn as vectors by `tools/logo/trace_mark.py` (each pixel sorted into the nearest of the five colours, each colour traced with potrace) into `images/logo-mark.svg`, 9 KB, checked by overlaying it on the original. The header shows that mark beside WWIAG and the full name; the wordmark itself is not used (it is only a raster).
+- Icons all come from that mark: `uv run --with pillow python -I tools/make_icons.py` writes `favicon.svg` (the mark on a white rounded square, so it reads on dark tabs), then renders with headless Chrome into `favicon.ico`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png`. `site.webmanifest` lists the large ones.
 
 ## Confirmed facts (from the old site)
 
 - Name: Weston-Wayland Interfaith Action Group (WWIAG). Founded in Weston in 1988 as the Weston Interfaith Action Group (WIAG); Wayland added to the name in 2000. (history.html)
 - Not-for-profit 501(c)(3), supported solely by members and friends. (index.html, contact.html)
 - Mail: WWIAG, P.O. Box 274, Weston, MA 02493-0274. (contact.html)
-- Emails: contact@, membership@, donations@, media_inquiries@, webmaster@ wwiag.org; brochure contact Rukhsana Ahmed, Rukhsadiq@hotmail.com. (contact.html, index.html)
-- Phone contacts for the email list: Laurie Kay 781-235-9315, Aijaz Baloch 617-388-9922. (index.html)
-- Planning Group meets the 3rd Monday of the month, in members' homes or St. Peter's Episcopal Church, Weston. 18 members listed for 2025. (structure.html)
+- **One email for everything: wwiagweb@gmail.com** (Taymour, 2026-12-07). It replaces the old site's contact@, membership@, donations@, media_inquiries@ and webmaster@ wwiag.org and Rukhsana Ahmed's Hotmail address.
+- Phone contacts for the email list: Laurie Kay 781-235-9315, Aijaz Baloch 617-388-9922. Kept. (index.html, Taymour 2026-12-07)
+- Planning Group meets the 3rd Monday of the month, in members' homes or St. Peter's Episcopal Church, Weston. (structure.html) The same 18 members, now listed for 2026 (Taymour, 2026-12-07).
+- Programs since the old site: Winter Potluck Dinner and Interfaith Concert, Sunday Feb. 23, 2025 (the old site's flyer; Feb 23, 2025 is a Sunday). Interdenominational Faith Symposium, Saturday June 28, 2025, Weston Library, with JustServe (flyer from Taymour). Faith Symposium "Hope and Joy", Sunday November 29, 2026, Weston Public Library, with JUSTserve.org (flyer from Taymour). The blurbs are written from the flyers.
+- The 2026 flyer calls the group the "Weston-Wayland Interfaith Activities Group"; the site keeps "Action Group".
 - Email list sign-up is a Google Form. (index.html)
 - Old site last updated 12 Oct 2024; copyright line reads 2005 - 2024.
 
@@ -34,7 +42,7 @@ Rebuild of www.wwiag.org for the **Weston-Wayland Interfaith Action Group**, sta
 |---|---|---|
 | index.html | Quotes, mission, email list, contacts, latest flyer | `/` |
 | programs.html | Four kinds of program | `/programs/` |
-| upcoming.html | Winter Potluck flyer (only visible content) | `/programs/#upcoming` and home |
+| upcoming.html | Winter Potluck flyer (only visible content) | Upcoming Events on home and `/programs/`, from `content.json`; the potluck is now in Past events under 2025 |
 | past1-4.html | Programs 1988-2000, 2001-2010, 2011-2020, 2021-2025 | `/events/` (one page, newest first, decade chips) |
 | history.html | Historical background | `/history/` |
 | community.html | Community action | `/community-action/` |
@@ -56,7 +64,7 @@ Two looks were rejected on 2026-11-29, and the current one sits between them:
 |---|---|---|
 | Colours | Maroon `#990033` is the one brand colour (logo, headline second line, buttons, small labels, current page), deep maroon `#6e0025` for the footer, white pages with soft warm-grey `#f6f4f3` bands, near-black text | Keeps their identity without the dated cream |
 | Type | Source Serif 4 headings, Source Sans 3 text | Warm but crisp at every size; the Palatino stack read as grainy |
-| Header | White bar: maroon star mark, WWIAG and the full name, nav on the right; a drop-down list on phones | |
+| Header | White bar: their five-figure logo mark (was a placeholder star until 2026-12-07), WWIAG and the full name, nav on the right; a drop-down list on phones | |
 | Home | Big two-line headline with the mission, then all four scriptures in one row (as on the original, all visible), Upcoming Events, a maroon email-list band, three short ways to reach them, and simple link rows | Less clutter than pass 2 |
 | Archive | Open timeline: maroon year on the left, events on the right, thin lines, no boxes | |
 | Motion | None beyond hover colours | |
@@ -68,27 +76,55 @@ Pass 1 calls still standing (check these):
 | Area | Decision | Why |
 |---|---|---|
 | Archive | One page, newest first, sticky decade chips, sticky year numbers | Four separate pages were hard to scan |
-| Events | An "Events" section showing the Winter Potluck flyer as "Most recent program" (no "nothing posted" note, which contradicted it) | The flyer's date (Sunday Feb. 23) has passed; assumed Feb 23, 2025 since the old site was last updated Oct 2024 |
+| Events | Superseded 2026-12-07: see "His answers" below | |
 | Wording | Old text kept; Claude wrote only labels, headings like "What's next", and the history milestones | Milestone labels summarise the history page; check them |
 | Hand-wrapped lines | Archive lines that continue in lowercase are joined | The old pages broke sentences with `<br>`; nothing else changes |
-| Images | Flyer and membership PDF still load from wwiag.org | Saving local copies needs Taymour's okay |
+| Images | Membership PDF still loads from wwiag.org; the potluck flyer is no longer shown | Saving local copies needs Taymour's okay |
 | Footer | Dropped "Last updated 12 Oct 2024" | It would be false on the new site |
+
+### His answers, 2026-12-07
+
+| Area | Decision |
+|---|---|
+| Logo | The five-figure logo he sent, in the header, favicon, home screen icons and link preview |
+| Upcoming events | On the home page and the Programs page, several at once. When there are none, the placeholder "No upcoming programs right now. Join our email list to hear about the next one." (his okay "for now"), with the most recent program linked under it |
+| Past events | Its own page, the year-by-year list as it is. An event moves there by itself the day after its date, text only |
+| Dates | The Planning Group says 2026. Claude also made the copyright year and the archive's end year update themselves |
+| Emails | wwiagweb@gmail.com replaces every email; phone numbers stay. On the home page, "please contact Rukhsana Ahmed at Rukhsadiq@hotmail.com" became "please write to us at wwiagweb@gmail.com" |
+| Contact page | Three cards: Becoming a member, Support our programs, Write to us (address and email together, the email shown once). Media card removed. Donations: "Please email your inquiries and suggestions" removed. Membership: the "welcome to write to us" sentence moved to the end, the un-subscribe line removed, "call us" dropped (no number on the page), "send email to membership@" folded into "write to us" |
+| Admin page | Same setup as ICB (Next.js on Vercel, publishing to GitHub). One shared password, since the board is one group. It edits Planning Group names and events only. Event fields: title, date, time, place, description, optional flyer, optional sign-up link that becomes a button |
+| Planning Group year | Claude's call (he said "do what you think is best"): the admin page sets the year to the year the list is saved, and the page shows that year, so a list nobody has touched never claims to be current |
+| Names | First and last name in separate boxes, plus an optional title and an honorary checkbox, so sorting never guesses where a last name starts |
+| Hosting | Same as ICB; the group controls the domain, Vercel and GitHub are "no issue" |
 
 ### Typos fixed
 
 locak → local; superintendant → superintendent; salve trade → slave trade; Shir Tikiva → Shir Tikva; stray quote after The Future of Faith; Agha Khan → Aga Khan; "in American Today" → "in America Today"; Latter Day Saints → Latter-day Saints; spacing in "sang 'shabads'", "(divine wisdom) on", "music, rhythmic", "Westborough,", "conversations!!"; a stray closing quote after "mailing a pamphlet"; the colon in 'Life Cycles and Traditions for Christians, Jews and Muslims'.
+From the June 2025 flyer: "Dr. Asif Ravsi" → Razvi (the Planning Group's spelling; check with them); "Religous" → Religious.
+Quote marks (2026-12-09, after Taymour spotted “U.S. mail”): dropped the quotes around U.S. mail and retreats; 1990's → 1990s; the Programs page's single-quoted titles now use double quotes like the rest of the site; archive: added the missing opening quote on Sharing the Success of Camp IF, removed a stray closing quote after Optimal End-of-Life Care, ‘Other’ → “Other”, spaces before commas after Christianity”, Pandith, Pogany and Carroll, a doubled comma after Van Dusen, speach → speech. Every page's straight quotes and apostrophes now become curly ones as the build writes it (`smart_html()` in `tools/build.py`; `smart()` in `content.js` does the same for `content.json` text). "Snail mail" keeps its quotes on purpose.
 
 ## Open questions
 
 - Who is the client contact at WWIAG, and have they seen this? Nothing goes public without them.
-- Is the Feb 23 potluck 2025? Is there a newer program to post?
-- The 2021-2025 archive has only 2024. Were there 2025 programs (the potluck)?
-- Personal phone numbers and a personal Hotmail address are on the public site today. Keep them?
-- Their round emblem (seen on the flyer) as a file, for the logo.
-- Domain, hosting and who owns the accounts.
-- "Eventually do some other things": admin portal (the ICB Wayland method), events list they can update, etc.
+- The logo's wordmark is navy; the site's brand colour is the old site's maroon. Keep maroon, or move toward the logo's navy?
+- A sharper logo file (SVG or PDF) if they have one; the mark is traced from a soft PNG.
+- Is Dr. Asif Razvi on the June 2025 flyer the Planning Group's Asif Razvi (the flyer spells it Ravsi)?
+- Going live: the group's GitHub account (website repository and admin repository), two Vercel projects, a fine-grained GitHub token for the website repository, and the shared password. The website also needs a `vercel.json` with redirects from every old wwiag.org address before the domain moves.
 
 ## Log
+
+### 2026-12-11
+- Built the admin page in `Projects/wwiag-admin/` (same method as the ICB admin, adapted): one shared password; edits upcoming events (title, date, time, place, description, flyer upload, sign-up link and button text), past events' wording only, and the Planning Group (title, first, last, honorary; sorted A to Z on save; heading year becomes this year when the list changes or is ticked as current). The server only ever changes `events` and `planningGroup`, refuses to drop a past event, checks dates and links, and works out "today" in Massachusetts.
+- Checked against a copy of this site with a pretend GitHub on the Mac (`tests/run-local.sh`), never a real repository: wrong, forged and 31-day-old sign-ins refused; 10 wrong passwords lock an address out; a test event and a flyer published and showed on the copied home page with its button; a past event could not be removed; a `javascript:` link and an HTML file posing as a PNG were refused; a Planning Group change sorted onto the copied Our structure page; with no GitHub token the page is a practice copy and Publish refuses. 18 rule tests pass, type check clean, no sideways scroll at 360 to 430px.
+
+### 2026-12-09
+- Quote clean-up (see "Typos fixed"). Checked: no straight quotes left in any page's text, no quote mark facing the wrong way, `content.js` and the build give the same results on test strings, the archive items `content.js` redraws match the built ones exactly, no console errors. `?v=` stamp 20261209a.
+
+### 2026-12-07
+- His notes and answers (see "His answers"). Added the logo: traced the mark from their PNG into `images/logo-mark.svg`, put it in the header, rebuilt every icon and the link preview from it.
+- Moved events and the Planning Group into `content.json`, read by a new `content.js` (ICB method) and by the build. Upcoming Events on home and Programs with a placeholder; past events join the archive by themselves; Planning Group for 2026, sorted by last name. Added the potluck (Feb 23, 2025) and the two symposiums (June 28, 2025 and November 29, 2026) as past events with blurbs from the flyers. The archive now has 152 programs and runs 1988 to 2026.
+- One email (wwiagweb@gmail.com) everywhere; contact page down to three cards; copyright year updates itself.
+- Checked: `?today=2026-11-01` shows the November symposium as upcoming and the archive back at 2025; a made-up 2031 event makes a "Since 2031" decade and relabels "2021 to 2030"; a test event with a flyer and a sign-up link lays out, and `javascript:` links in content are dropped. No page scrolls sideways at 360, 375, 393 or 430px. No console errors.
 
 ### 2026-11-29
 - Captured all 13 pages of wwiag.org into `_source/html/`.

@@ -1,0 +1,60 @@
+{
+  "events": [
+    {
+      "date": "2025-02-23",
+      "title": "Winter Potluck Dinner & Interfaith Concert",
+      "time": "5:30 PM",
+      "place": "The Church of Jesus Christ of Latter-day Saints, 150 Brown St., Weston, MA",
+      "description": "A vegetarian potluck dinner with Jewish, Christian, Muslim and Baha’i music, and more.",
+      "flyer": "",
+      "flyerAlt": "",
+      "signupUrl": "",
+      "signupLabel": ""
+    },
+    {
+      "date": "2025-06-28",
+      "title": "Interdenominational Faith Symposium",
+      "time": "2:30 to 4:30 PM",
+      "place": "Weston Library Community Room, 87 School St., Weston, MA",
+      "description": "A discussion on faith with local religious leaders, followed by questions for the panel and light refreshments. Sponsored by JustServe and WWIAG. Speakers:\nBen Wells, Deacon, First Parish Church of Lincoln\nPastor Reba Danastorg, The LifeGate Center Church of God in Christ\nDr. Asif Razvi, Past President and Religious Director, Islamic Center of Boston\nReverend Mark Scott, Associate Pastor, Azusa Christian Community, and Chaplain, Boston Medical Center\nChuck Larsen, Seminary Teacher, Church of Jesus Christ of Latter-day Saints\nDr. Shashi Dwarakanath, Sevak Spiritual Leader, Chinmaya Mission\nA reading from Rabbi Yisroel Freeman, Chabad Center in Sudbury",
+      "flyer": "",
+      "flyerAlt": "",
+      "signupUrl": "",
+      "signupLabel": ""
+    },
+    {
+      "date": "2026-11-29",
+      "title": "Faith Symposium: Hope and Joy",
+      "time": "2:30 to 4:45 PM",
+      "place": "Weston Public Library, 87 School Street, Weston, MA",
+      "description": "An interfaith gathering with multi-faith speakers, a question and answer session, and light refreshments. Sponsored by JUSTserve.org and WWIAG.",
+      "flyer": "",
+      "flyerAlt": "",
+      "signupUrl": "",
+      "signupLabel": ""
+    }
+  ],
+  "planningGroup": {
+    "year": 2026,
+    "members": [
+      { "title": "", "first": "Rukhsana", "last": "Ahmed", "honorary": false },
+      { "title": "", "first": "Pamela", "last": "Banks", "honorary": false },
+      { "title": "", "first": "Judy", "last": "Campos", "honorary": false },
+      { "title": "", "first": "Barbara", "last": "Holtz", "honorary": false },
+      { "title": "", "first": "Laurie", "last": "Kay", "honorary": false },
+      { "title": "", "first": "Asma", "last": "Khan", "honorary": false },
+      { "title": "", "first": "Rebecca", "last": "Lloyd", "honorary": false },
+      { "title": "Rev.", "first": "Philip J.", "last": "Mayher", "honorary": true },
+      { "title": "", "first": "Farhana", "last": "Mirza", "honorary": false },
+      { "title": "", "first": "Farooq", "last": "Mirza", "honorary": false },
+      { "title": "", "first": "Cathy", "last": "Nicholson", "honorary": false },
+      { "title": "", "first": "Frances", "last": "Pollitt", "honorary": false },
+      { "title": "", "first": "Asif", "last": "Razvi", "honorary": false },
+      { "title": "", "first": "Tahera", "last": "Razvi", "honorary": false },
+      { "title": "", "first": "Zachary", "last": "Roe", "honorary": false },
+      { "title": "", "first": "Shirley", "last": "Small-Rougeau", "honorary": false },
+      { "title": "", "first": "Janot", "last": "Mendler de Suarez", "honorary": false },
+      { "title": "", "first": "Raphael (Rob)", "last": "Woods", "honorary": false }
+    ]
+  }
+}

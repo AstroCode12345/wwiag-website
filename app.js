@@ -14,11 +14,15 @@
   }
 
   // Past events: mark the decade you are reading in the bar at the top.
-  var chips = document.querySelectorAll(".decades a");
-  if (chips.length && "IntersectionObserver" in window) {
+  // content.js can add a decade after loading, so this runs again then.
+  var watch = null;
+  function watchDecades() {
+    var chips = document.querySelectorAll(".decades a");
+    if (!chips.length || !("IntersectionObserver" in window)) return;
+    if (watch) watch.disconnect();
     var byId = {};
     chips.forEach(function (c) { byId[c.getAttribute("href").slice(1)] = c; });
-    var watch = new IntersectionObserver(function (entries) {
+    watch = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         chips.forEach(function (c) { c.classList.remove("is-here"); });
@@ -31,4 +35,6 @@
     }, { rootMargin: "-30% 0px -60% 0px" });
     document.querySelectorAll(".decade").forEach(function (d) { watch.observe(d); });
   }
+  watchDecades();
+  document.addEventListener("wwiag:content", watchDecades);
 })();

@@ -4,16 +4,28 @@ Page text is the old site's wording (captured in _source/html/), with
 only obvious typos fixed; each fix is listed in PLAN.md. The past events
 archive is rendered from data/events.json (made by extract_events.py).
 
+What the admin page will edit (events, the Planning Group) lives in
+content.json. This script writes it into the pages as it stands today, and
+content.js fills the same places again on every visit, so an event moves
+from Upcoming to Past events by itself once its date has passed.
+
 Run from the project folder:  python3 tools/build.py
 Edit this file, not the generated index.html files.
 """
 import html
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-V = "20261129l"  # bump when styles.css or app.js change
+V = "20261209a"  # bump when styles.css, content.js or app.js change
+TODAY = date.today()
+CONTENT = json.loads((ROOT / "content.json").read_text())
+
+# The one email address for everything (Taymour, 2026-12-07): it replaces
+# contact@, membership@, donations@, media_inquiries@ and webmaster@.
+EMAIL = "wwiagweb@gmail.com"
 
 # Trial (2026-11-29): a light cream in the soft bands instead of grey.
 # Set to "" and rebuild to go back to grey. The colours are in styles.css
@@ -25,7 +37,6 @@ OLD = "https://www.wwiag.org"
 # addresses, so change this if the site is served from somewhere else.
 SITE = "https://www.wwiag.org"
 FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdOqO47p-yDfu2wRSDZSnw6XMIa7HGrY1lY-d34ZkPhdkEosg/viewform"
-POSTER = OLD + "/include/WinterPotluckdinner.png"
 MEMBERSHIP_PDF = OLD + "/include/WWIAG_Membership_Form.pdf"
 
 NAV = [
@@ -50,6 +61,15 @@ FIXES = {
     "sang'shabads'": "sang 'shabads'",
     "(divine wisdom)on": "(divine wisdom) on",
     "music,rhythmic": "music, rhythmic",
+    "Sharing the Success of Camp IF”": "“Sharing the Success of Camp IF”",
+    "Optimal End-of-Life Care\"": "Optimal End-of-Life Care",
+    "the ‘Other’ in": "the “Other” in",
+    "Christianity” ,": "Christianity”,",
+    "Farah Pandith ,": "Farah Pandith,",
+    "Eugene Pogany ,": "Eugene Pogany,",
+    "James Carroll ,": "James Carroll,",
+    "Van Dusen,,": "Van Dusen,",
+    "Keynote speach": "Keynote speech",
 }
 
 ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>'
@@ -60,28 +80,139 @@ def esc(s):
     return html.escape(s, quote=True)
 
 
-def mark(size=34):
-    """An eight-point star: two squares, one turned 45 degrees."""
+def smart(s):
+    """Straight quotes to curly ones, the same rule as smart() in content.js.
+    The old site mixed the two, sometimes inside one title."""
+    s = re.sub(r'(^|[\s(\[{\u2013\u2014\u2018])"', "\\1\u201c", s)
+    s = s.replace('"', "\u201d")
+    s = re.sub(r"(^|[\s(\[{\u201c\u2013\u2014])'(?=[A-Za-z0-9])", "\\1\u2018", s)
+    return s.replace("'", "\u2019")
+
+
+INLINE_END = re.compile(r"</(a|b|i|em|strong)>", re.I)
+
+
+def smart_html(page):
+    """Run smart() over the text between tags, never inside a tag, a script
+    or a style. A quote right after a closing link or bold tag still sees
+    the letter before that tag; after any other tag it starts fresh."""
+    out, prev, skip = [], " ", False
+    for part in re.split(r"(<[^>]+>)", page):
+        if part.startswith("<"):
+            low = part.lower()
+            if low.startswith(("<script", "<style")):
+                skip = True
+            elif low.startswith(("</script", "</style")):
+                skip = False
+            if not INLINE_END.fullmatch(part):
+                prev = " "
+            out.append(part)
+            continue
+        if skip or not part:
+            out.append(part)
+            continue
+        text = part.replace("&quot;", '"').replace("&#x27;", "'").replace("&#39;", "'")
+        text = smart(prev + text)[1:]
+        prev = text[-1]
+        out.append(text)
+    return "".join(out)
+
+
+def mark():
+    """The group's logo mark: five figures in a circle, traced to vectors
+    from their PNG by tools/logo/trace_mark.py."""
+    return f'<img class="brand__mark" src="/images/logo-mark.svg?v={V}" alt="" width="46" height="44">'
+
+
+# ---------------------------------------------------------------- content.json
+# Same rules and markup as content.js; keep the two in step.
+
+MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+          "August", "September", "October", "November", "December"]
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def parse_date(iso):
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", str(iso or "").strip())
+    return date(int(m[1]), int(m[2]), int(m[3])) if m else None
+
+
+def long_date(d):
+    return f"{DAYS[d.weekday()]}, {MONTHS[d.month - 1]} {d.day}, {d.year}"
+
+
+def short_date(d):
+    return f"{MONTHS[d.month - 1]} {d.day}"
+
+
+def text_lines(s):
+    return [l.strip() for l in str(s or "").split("\n") if l.strip()]
+
+
+def safe_url(u):
+    u = str(u or "").strip()
+    return esc(u) if re.match(r"(https?:|mailto:)", u, re.I) else ""
+
+
+def safe_img(u):
+    u = str(u or "").strip()
+    return esc(u) if re.match(r"https?://", u, re.I) or re.match(r"/[^/]", u) else ""
+
+
+def dated_events():
+    """content.json events with a date and a title, oldest first,
+    split into upcoming (today or later) and past."""
+    out = []
+    for ev in CONTENT.get("events", []):
+        d = parse_date(ev.get("date"))
+        if d and ev.get("title"):
+            out.append((ev, d))
+    out.sort(key=lambda e: e[1])
+    return [e for e in out if e[1] >= TODAY], [e for e in out if e[1] < TODAY]
+
+
+def event_card(ev, d):
+    flyer, signup = safe_img(ev.get("flyer")), safe_url(ev.get("signupUrl"))
+    desc = "<br>".join(esc(l) for l in text_lines(ev.get("description")))
+    img = (
+        f'<a class="event__flyer" href="{flyer}" target="_blank" rel="noopener" aria-label="Open the flyer full size">'
+        f'<img src="{flyer}" alt="{esc(ev.get("flyerAlt") or "Flyer for " + ev["title"])}" loading="lazy"></a>'
+    ) if flyer else ""
+    time = f'<span>{esc(ev["time"])}</span>' if ev.get("time") else ""
+    place = f'<p class="event__place">{esc(ev["place"])}</p>' if ev.get("place") else ""
+    desc_html = f'<p class="event__desc">{desc}</p>' if desc else ""
+    btn = (
+        f'<div class="btns"><a class="btn btn--solid" href="{signup}" target="_blank" rel="noopener">'
+        f'{esc(ev.get("signupLabel") or "Sign up")}</a></div>'
+    ) if signup else ""
     return (
-        f'<svg class="brand__mark" viewBox="0 0 40 40" width="{size}" height="{size}" fill="none" '
-        'stroke="currentColor" stroke-width="1.6" aria-hidden="true">'
-        '<rect x="9" y="9" width="22" height="22" rx="1.5"/>'
-        '<rect x="9" y="9" width="22" height="22" rx="1.5" transform="rotate(45 20 20)"/>'
-        '<circle cx="20" cy="20" r="4.2"/></svg>'
+        f'<article class="event{"" if flyer else " event--text"}">{img}<div class="event__body">'
+        f'<p class="event__when"><span>{long_date(d)}</span>{time}</p>'
+        f'<h3>{esc(ev["title"])}</h3>{place}{desc_html}{btn}</div></article>'
     )
 
 
-def rosette():
-    """A thin-line compass rose, echoing the emblem on the group's flyers."""
-    parts = ['<svg viewBox="-100 -100 200 200" fill="none" stroke="currentColor" stroke-width=".35" aria-hidden="true">']
-    for r in (98, 82, 60, 36, 14):
-        parts.append(f'<circle r="{r}"/>')
-    for k in range(32):
-        parts.append(f'<line x1="0" y1="-14" x2="0" y2="-98" transform="rotate({k * 11.25})"/>')
-    for a in (0, 22.5, 45, 67.5):
-        parts.append(f'<rect x="-58" y="-58" width="116" height="116" transform="rotate({a})"/>')
-    parts.append("</svg>")
-    return "".join(parts)
+def upcoming_html():
+    """What the Upcoming Events box shows today: the events, soonest first,
+    or the placeholder with the most recent program under it."""
+    upcoming, past = dated_events()
+    if upcoming:
+        inner = "".join(event_card(ev, d) for ev, d in upcoming)
+    else:
+        last = ""
+        if past:
+            ev, d = past[-1]
+            last = (
+                f'<a class="event-empty__last" href="/events/#y{d.year}"><span class="tag">Most recent program</span>'
+                f'<span class="event-empty__title">{esc(ev["title"])}</span>'
+                f'<span class="event-empty__date">{long_date(d)}</span></a>'
+            )
+        inner = (
+            '<div class="event-empty"><h3>No upcoming programs right now.</h3>'
+            f'<p><a href="{FORM}" target="_blank" rel="noopener">Join our email list</a> to hear about the next one.</p>'
+            f"{last}</div>"
+        )
+    return f'<div class="upcoming" data-upcoming data-form="{FORM}">{inner}</div>'
 
 
 def shell(path, title, desc, body, hero=""):
@@ -140,7 +271,7 @@ def shell(path, title, desc, body, hero=""):
       <div>
         <h4>Write to us</h4>
         <p>WWIAG, P.O. Box 274<br>Weston, MA 02493-0274</p>
-        <p><a href="mailto:contact@wwiag.org">contact@wwiag.org</a></p>
+        <p><a href="mailto:{EMAIL}">{EMAIL}</a></p>
       </div>
       <div>
         <h4>The group</h4>
@@ -152,11 +283,12 @@ def shell(path, title, desc, body, hero=""):
       </div>
     </div>
     <div class="foot-site__legal">
-      <p>The information provided in these web pages is correct to the best of our knowledge. Please send any comments/corrections to <a href="mailto:webmaster@wwiag.org">webmaster@wwiag.org</a>. All external sites will open in a new browser. The views/material presented in external sites do not necessarily represent WWIAG view and position.</p>
-      <p>Copyright &copy; 2005 - 2024 Weston-Wayland Interfaith Action Group. All rights reserved.</p>
+      <p>The information provided in these web pages is correct to the best of our knowledge. Please send any comments/corrections to <a href="mailto:{EMAIL}">{EMAIL}</a>. All external sites will open in a new browser. The views/material presented in external sites do not necessarily represent WWIAG view and position.</p>
+      <p>Copyright &copy; 2005 - <span data-this-year>{TODAY.year}</span> Weston-Wayland Interfaith Action Group. All rights reserved.</p>
     </div>
   </div>
 </footer>
+<script src="/content.js?v={V}"></script>
 <script src="/app.js?v={V}"></script>
 </body>
 </html>
@@ -179,7 +311,7 @@ def write(path, html_text):
     if path == "/404":
         out = ROOT / "404.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html_text)
+    out.write_text(smart_html(html_text))
     print("wrote", out.relative_to(ROOT))
 
 
@@ -222,7 +354,15 @@ def render_year(y):
     rows = []
     for it in y["items"]:
         k = it["kind"]
-        if k == "series":
+        if it.get("c"):
+            # From content.json: plain text, marked so content.js can replace it.
+            ls = "".join(f"<span>{esc(l)}</span>" for l in it["lines"])
+            ls_html = f'<p class="ev__lines">{ls}</p>' if ls else ""
+            rows.append(
+                f'<article class="ev" data-c><div class="ev__date">{esc(it["date"])}</div>'
+                f'<div><h3 class="ev__title">{esc(it["title"])}</h3>{ls_html}</div></article>'
+            )
+        elif k == "series":
             rows.append(f'<div class="series">{inline(it["text"])}</div>')
         elif k == "text":
             rows.append(f'<div class="ev ev--text"><p>{inline(it["text"])}</p></div>')
@@ -240,37 +380,67 @@ def render_year(y):
             )
     foot = "".join(f'<p class="foot">{inline(f)}</p>' for f in y.get("footnotes", []))
     cls = "year__num is-range" if "-" in y["year"] else "year__num"
+    c = " data-c" if y.get("c") else ""
     return (
-        f'<section class="year"><div class="{cls}">{esc(y["year"])}</div>'
+        f'<section class="year" id="y{esc(y["year"])}" data-year="{esc(y["year"])}"{c}><div class="{cls}">{esc(y["year"])}</div>'
         f'<div class="items">{"".join(rows)}{foot}</div></section>'
     )
 
 
+def decade_start(y):
+    return 1988 if y <= 2000 else (y - 1) // 10 * 10 + 1
+
+
+def decade_label(start):
+    """1988 to 2000 (the old site's first archive page), then by tens.
+    The decade still running is "Since 2021"."""
+    end = 2000 if start == 1988 else start + 9
+    return f"Since {start}" if end >= TODAY.year else f"{start} to {end}"
+
+
 def build_events():
+    """The archive: data/events.json, plus every content.json event whose
+    date has passed (marked data-c, so content.js can redo them)."""
     data = load_events()
-    total = sum(1 for d in data for y in d["years"] for it in y["items"] if it["kind"] == "event")
+    base = sum(1 for d in data for y in d["years"] for it in y["items"] if it["kind"] == "event")
+    decades = {int(d["decade"][:4]): {"years": list(d["years"]), "c": False} for d in data}
+    _, past = dated_events()
+    for ev, d in past:
+        dec = decades.setdefault(decade_start(d.year), {"years": [], "c": True})
+        yr = next((y for y in dec["years"] if y["year"] == str(d.year)), None)
+        if yr is None:
+            yr = {"year": str(d.year), "items": [], "c": True}
+            dec["years"].append(yr)
+        lines = text_lines(ev.get("description")) + ([ev["place"].strip()] if ev.get("place") else [])
+        yr["items"].append({"kind": "event", "c": True, "date": short_date(d), "title": ev["title"], "lines": lines})
+    total = base + len(past)
+    end = max([2024] + [d.year for _, d in past])
+
     # Newest first: that is what a visitor checking "what have they done lately" wants.
-    decades = list(reversed(data))
-    chips = "".join(f'<a href="#d{d["decade"][:4]}">{esc(d["decade"])}</a>' for d in decades)
+    order = sorted(decades, reverse=True)
+    chips = "".join(
+        f'<a href="#d{s}"{" data-c" if decades[s]["c"] else ""}>{decade_label(s)}</a>' for s in order
+    )
     blocks = []
-    for d in decades:
-        n = sum(1 for y in d["years"] for it in y["items"] if it["kind"] == "event")
-        years = "".join(render_year(y) for y in reversed(d["years"]))
+    for s in order:
+        dec = decades[s]
+        years = sorted(dec["years"], key=lambda y: int(y["year"][:4]), reverse=True)
+        n = sum(1 for y in years for it in y["items"] if it["kind"] == "event")
         blocks.append(
-            f'<section class="decade" id="d{d["decade"][:4]}">'
-            f'<h2 class="decade__title">{esc(d["decade"])} <small>{n} program{"s" if n != 1 else ""}</small></h2>'
-            f"{years}</section>"
+            f'<section class="decade" id="d{s}" data-start="{s}"{" data-c" if dec["c"] else ""}>'
+            f'<h2 class="decade__title"><span>{decade_label(s)}</span> <small>{n} program{"s" if n != 1 else ""}</small></h2>'
+            f'{"".join(render_year(y) for y in years)}</section>'
         )
     hero = page_hero(
         "Programs",
-        "Past Events, 1988 to 2024",
-        f"{total} programs, from “Facing History and Ourselves” in 1988 to the 2024 youth panel. "
+        f"Past Events, 1988 to <span data-archive-end>{end}</span>",
+        f"<span data-archive-total>{total}</span> programs, starting with “Facing History and Ourselves” in 1988. "
         "All of our programs are free-of-charge and open to the public.",
     )
     body = f"""<nav class="decades" aria-label="Jump to a decade"><div class="wrap decades__in">{chips}</div></nav>
-<div class="wrap" style="padding-bottom:56px">{"".join(blocks)}</div>"""
+<div class="wrap archive" data-archive>{"".join(blocks)}</div>"""
     write("/events/", shell("/events/", "Past events", "Every WWIAG program since 1988, year by year.", body, hero))
-    return total
+    return base, total
 
 
 # ---------------------------------------------------------------- pages
@@ -286,22 +456,7 @@ QUOTES = [
      "Gleanings from the writings of Baha’u’llah", "Baha’u’llah"),
 ]
 
-# The only event on the old site is this flyer, and its date has passed,
-# so it is shown as the most recent program, not as upcoming.
-UPCOMING = f"""<article class="recent">
-  <a class="recent__img" href="{POSTER}" target="_blank" rel="noopener" aria-label="Open the flyer full size"><img src="{POSTER}" alt="Flyer for the Winter Potluck Dinner and Interfaith Concert" width="516" height="647" loading="lazy"></a>
-  <div class="recent__body">
-    <span class="tag">Most recent program</span>
-    <h3>Winter Potluck Dinner &amp; Interfaith Concert</h3>
-    <p class="recent__when">Sunday Feb. 23rd, 5:30 PM</p>
-    <p>The Church of Jesus Christ of Latter-day Saints, 150 Brown St., Weston, MA</p>
-    <p>Vegetarian dishes only please: salads, entrees, desserts. Jewish - Christian - Muslim - Baha’i music, and more.</p>
-    <p class="recent__next">We plan to use email to announce future events. <a href="{FORM}" target="_blank" rel="noopener">Join our email list</a></p>
-  </div>
-</article>"""
-
-
-def build_home(total):
+def build_home(base, total):
     # All four scriptures stay on screen together, as on the original home page.
     quotes = "".join(
         f"<figure><figcaption>{esc(src)}</figcaption><blockquote>“{esc(q)}”</blockquote></figure>"
@@ -324,24 +479,24 @@ def build_home(total):
 
     explore = [
         ("Programs", "/programs/", "Presentations, discussion groups, youth programs and shared experiences."),
-        ("Past Events", "/events/", f"{total} programs since 1988, year by year."),
+        ("Past Events", "/events/", f'<span data-archive-total data-base="{base}">{total}</span> programs since 1988, year by year.'),
         ("History", "/history/", "Formed by a small number of Christian and Jewish residents of Weston in 1988."),
         ("Community Action", "/community-action/", "Addressing issues concerning religious diversity in our community."),
         ("Our Structure", "/structure/", "The Planning Group and its members."),
         ("News", "/news/", "News and editorials about WWIAG."),
     ]
     rows = "".join(
-        f'<a class="row-link" href="{h}"><span class="row-link__t">{esc(t)}</span><span class="row-link__d">{esc(d)}</span></a>'
+        f'<a class="row-link" href="{h}"><span class="row-link__t">{esc(t)}</span><span class="row-link__d">{d if "<span" in d else esc(d)}</span></a>'
         for t, h, d in explore
     )
 
     body = f"""<section class="section" id="upcoming">
   <div class="wrap split">
     <div class="split__head">
-      <h2>Events</h2>
+      <h2>Upcoming Events</h2>
       <p>Our educational events (aka our programs) and meetings are open to the community. All of our programs are free-of-charge.</p>
     </div>
-    {UPCOMING}
+    {upcoming_html()}
   </div>
 </section>
 
@@ -367,7 +522,7 @@ def build_home(total):
     </div>
     <div>
       <h3>Our brochure</h3>
-      <p>To receive our brochure or join our mailing list, please contact Rukhsana Ahmed at <a href="mailto:Rukhsadiq@hotmail.com">Rukhsadiq@hotmail.com</a>.</p>
+      <p>To receive our brochure or join our mailing list, please write to us at <a class="mail" href="mailto:{EMAIL}">{EMAIL}</a>.</p>
     </div>
   </div>
 </section>
@@ -386,9 +541,9 @@ def build_home(total):
 
 def build_programs():
     kinds = [
-        ("Presentations", "Our education series have included topics such as: ‘Life Cycles and Traditions for Christians, Jews and Muslims,’ ‘Spirituality and Healing: Three Faith Perspectives’ and comparison topics such as ‘Moses, Jesus and Mohammad: Messengers of God.’ Speakers and programs are often followed by small-group discussion allowing us to gather and become better acquainted with our friends' and neighbors' faiths."),
-        ("Discussion Groups", "Our discussions are guided by the Rules of Dialogue adapted from Leonard Swidler's ‘The Dialogue Decalogue.’ Often, discussions focus on selected books that facilitate interfaith dialogue. Delicious refreshments always enhance our conversations!!"),
-        ("Youth Programs", "Youth (mentored by WWIAG members) have presented programs such as ‘Sharing the Success of Camp IF’ and ‘Interfaith Youth Speak Out’, both of which told how faith traditions help to support young men and women as they grow up and attempt to cope with today's complex and troubled world."),
+        ("Presentations", "Our education series have included topics such as: “Life Cycles and Traditions for Christians, Jews and Muslims,” “Spirituality and Healing: Three Faith Perspectives” and comparison topics such as “Moses, Jesus and Mohammad: Messengers of God.” Speakers and programs are often followed by small-group discussion allowing us to gather and become better acquainted with our friends' and neighbors' faiths."),
+        ("Discussion Groups", "Our discussions are guided by the Rules of Dialogue adapted from Leonard Swidler's “The Dialogue Decalogue.” Often, discussions focus on selected books that facilitate interfaith dialogue. Delicious refreshments always enhance our conversations!!"),
+        ("Youth Programs", "Youth (mentored by WWIAG members) have presented programs such as “Sharing the Success of Camp IF” and “Interfaith Youth Speak Out,” both of which told how faith traditions help to support young men and women as they grow up and attempt to cope with today's complex and troubled world."),
         ("Shared Experiences", "Members have shared personal experiences such as hajj (i.e. the obligation to travel to Makkah at least once in one's lifetime) of a Muslim family, the founding and remarkable achievements of a group of Catholic activists named Voice of the Faithful, planning and holding a wedding (single-faith or interfaith Baha'i, Christian, Jewish and Muslim ceremonies), and an interfaith pilgrimage to Holocaust sites."),
     ]
     cards = "".join(
@@ -398,9 +553,9 @@ def build_programs():
     hero = page_hero("Programs", "Educational Events", "Our educational events (aka our programs) and meetings are open to the community. WWIAG members are invited to help plan and participate in the programs, book discussion groups, potluck dinners and the yearly retreat. The annual meeting of the membership is held in June.")
     body = f"""<section class="section" id="upcoming">
   <div class="wrap">
-    <div class="section__head"><h2>Events</h2>
+    <div class="section__head"><h2>Upcoming Events</h2>
     <p>All of our programs are free-of-charge and open to the public. Our programs are announced via mailed fliers, publicly-posted notices, website and e-mail announcements.</p></div>
-    {UPCOMING}
+    {upcoming_html()}
   </div>
 </section>
 <section class="section">
@@ -417,10 +572,10 @@ def build_history():
     paras = [
         "A not-for-profit organization, the Weston Interfaith Action Group was formed by a small number of Christian and Jewish residents of Weston in 1988 to encourage sensitivity to the increasing diversity of the town’s population. WIAG’s leadership committee sponsored educational programs about understanding religious and cultural differences and became available to the town as an information resource. At that time our membership was composed of Christians and Jews, who belonged to local churches and temples.",
         "In 1988, our first program was “Facing History and Ourselves,” a 10-week workshop and curriculum on understanding the Holocaust. In subsequent years, we presented lectures by well-known scholars including Dr. Krister Stendahl, Rabbi Emeritus Harold Kushner, Sister Mary Boys, Dr. Diana Eck, and Dr. James Carroll. Our forums and the small group dialogues which follow speakers are facilitated by leadership members and have been a hallmark of our programs from the beginning.",
-        "In the 1990's, we extended our leadership committee to include interested members of the Muslim faith, which was well-represented in Weston's population. In 1998, WIAG pioneered a five-session program, “Learning From Each Other’s Faith Stories: Building Bridges Among Christians, Jews, and Muslims.” Discussion centered on shared historical faith figures such as our patriarch, Abraham, with regard to issues of faith, revelation, prophecy, and practice.",
+        "In the 1990s, we extended our leadership committee to include interested members of the Muslim faith, which was well-represented in Weston's population. In 1998, WIAG pioneered a five-session program, “Learning From Each Other’s Faith Stories: Building Bridges Among Christians, Jews, and Muslims.” Discussion centered on shared historical faith figures such as our patriarch, Abraham, with regard to issues of faith, revelation, prophecy, and practice.",
         "Our leadership decided, in 2000, to include Wayland in the organization's name to reflect more accurately where our members live and worship, thus including Muslim and Jewish houses of worship. By 2005, WWIAG has welcomed members of the Baha’i faith and an expanded Christian community that includes Christian Scientists and members of the Church of Jesus Christ of Latter-day Saints (i.e. Mormons).",
         "We enjoy learning together about one another’s faith traditions through educational programs that we devise, through the public programs we create, and through community action projects. All of our programs are free-of-charge and open to the public. Our programs are announced via mailed fliers, publicly-posted notices, website and e-mail announcements.",
-        "Out-of-town “retreats” enable us to know one another better and to work continually to become a cohesive force in collaborating with a variety of community groups. We work with such groups to create awareness and sensitivity regarding differences and to promote appreciation of diversity as well as resolution of conflicts that may occur from time to time in our towns or nearby communities.",
+        "Out-of-town retreats enable us to know one another better and to work continually to become a cohesive force in collaborating with a variety of community groups. We work with such groups to create awareness and sensitivity regarding differences and to promote appreciation of diversity as well as resolution of conflicts that may occur from time to time in our towns or nearby communities.",
     ]
     marks = [("1988", "Founded in Weston by Christian and Jewish residents"), ("1990s", "Muslim members join the leadership committee"), ("2000", "Wayland added to the name"), ("2005", "Baha’i, Christian Scientist and Latter-day Saint members")]
     timeline = "".join(f'<li><strong>{esc(y)}</strong><span>{esc(t)}</span></li>' for y, t in marks)
@@ -456,10 +611,20 @@ def build_community():
 
 
 def build_structure():
-    names = ["Rukhsana Ahmed", "Pamela Banks", "Judy Campos", "Barbara Holtz", "Laurie Kay", "Asma Khan",
-             "Rebecca Lloyd", "Rev. Philip J. Mayher*", "Farhana Mirza", "Farooq Mirza", "Cathy Nicholson", "Frances Pollitt",
-             "Asif Razvi", "Tahera Razvi", "Zachary Roe", "Shirley Small-Rougeau", "Janot Mendler de Suarez", "Raphael (Rob) Woods"]
-    lis = "".join(f"<li>{esc(n)}</li>" for n in names)
+    """The Planning Group comes from content.json, sorted A to Z by last
+    name (then first), so whoever edits the list never has to order it.
+    The grid fills row by row, so it reads left to right."""
+    pg = CONTENT.get("planningGroup", {})
+    people = [m for m in pg.get("members", []) if m.get("first") or m.get("last")]
+    people.sort(key=lambda m: (str(m.get("last", "")).casefold(), str(m.get("first", "")).casefold()))
+
+    def name(m):
+        parts = [str(m.get(k) or "").strip() for k in ("title", "first", "last")]
+        return " ".join(p for p in parts if p) + ("*" if m.get("honorary") else "")
+
+    lis = "".join(f"<li>{esc(name(m))}</li>" for m in people)
+    year = pg.get("year", TODAY.year)
+    honorary = "" if any(m.get("honorary") for m in people) else " hidden"
     hero = page_hero("Our Structure", "Organizational Structure and The Planning Group", "Many WWIAG meetings welcome the public as educational or community programs. In addition, we depend upon our Planning Group to create smaller-scale educational programs for the Planning Group's monthly meetings.")
     body = f"""<section class="section">
   <div class="wrap">
@@ -471,12 +636,12 @@ def build_structure():
 </section>
 <section class="section">
   <div class="wrap">
-    <div class="section__head"><h2>The following are members of the Planning Group for 2025</h2><p>*Honorary Members</p></div>
-    <ul class="names">{lis}</ul>
+    <div class="section__head"><h2>The following are members of the Planning Group for <span data-planning-year>{year}</span></h2><p data-planning-honorary{honorary}>*Honorary Members</p></div>
+    <ul class="names" data-planning>{lis}</ul>
     <div class="memorial">Since June 2022, we have sadly lost two of our founding members, <strong>Polly Dickson</strong> and <strong>Joyce Pastor</strong>, who played essential and inspiring roles since we began in 1988. We will forever be grateful for their service to WWIAG and their enduring friendship.</div>
   </div>
 </section>"""
-    write("/structure/", shell("/structure/", "Our structure", "How WWIAG is organized, and the members of its 2025 Planning Group.", body, hero))
+    write("/structure/", shell("/structure/", "Our structure", f"How WWIAG is organized, and the members of its {year} Planning Group.", body, hero))
 
 
 def build_news():
@@ -545,33 +710,22 @@ def build_contact():
     <div class="card card--wide">
       <span class="tag">Membership</span>
       <h3 style="margin-top:14px">Becoming a member</h3>
-      <p>If you have questions and want to discuss joining WWIAG, you are welcome to write to us at <a class="mail" href="mailto:contact@wwiag.org">contact@wwiag.org</a></p>
-      <p>If you wish to join WWIAG, you may download and mail the WWIAG Membership Form or call us and we will be glad to mail you membership brochure and application information. Or you may send email to <a class="mail" href="mailto:membership@wwiag.org">membership@wwiag.org</a>.</p>
+      <p>If you wish to join WWIAG, you may download and mail the WWIAG Membership Form, or write to us and we will be glad to mail you membership brochure and application information.</p>
       <div class="btns" style="margin-top:22px"><a class="btn btn--ink" href="{MEMBERSHIP_PDF}" target="_blank" rel="noopener">WWIAG Membership Form (PDF)</a></div>
-      <p style="font-size:15px;margin-top:20px">If you wish to un-subscribe from our membership list, kindly send email to <a class="mail" href="mailto:membership@wwiag.org">membership@wwiag.org</a></p>
+      <p style="margin-top:22px">If you have questions and want to discuss joining WWIAG, you are welcome to <a href="#write">write to us</a>.</p>
     </div>
     <div class="card">
       <span class="tag">Donations</span>
       <h3 style="margin-top:14px">Support our programs</h3>
-      <p>Your donation allows WWIAG to continue to offer educational programs that can build community and enhance understanding in the MetroWest area. Whenever making a donation, please make checks payable to Weston-Wayland Interfaith Action Group. We are a not-for-profit 501 (c) 3 organization. Please email your inquiries and suggestions to <a class="mail" href="mailto:donations@wwiag.org">donations@wwiag.org</a>.</p>
+      <p>Your donation allows WWIAG to continue to offer educational programs that can build community and enhance understanding in the MetroWest area. Whenever making a donation, please make checks payable to Weston-Wayland Interfaith Action Group. We are a not-for-profit 501 (c) 3 organization.</p>
     </div>
-    <div class="card">
-      <span class="tag">Address</span>
-      <h3 style="margin-top:14px">By U.S. mail</h3>
-      <p>If you wish to contact us via “U.S. mail”, our address is:</p>
-      <address>WWIAG, P.O. Box 274<br>Weston, MA 02493-0274</address>
-    </div>
-    <div class="card">
-      <span class="tag">Email</span>
+    <div class="card" id="write">
+      <span class="tag">Address and email</span>
       <h3 style="margin-top:14px">Write to us</h3>
-      <p>To contact us via email, please write to:</p>
-      <p><a class="mail" style="font-size:20px" href="mailto:contact@wwiag.org">contact@wwiag.org</a></p>
-    </div>
-    <div class="card">
-      <span class="tag">Public relations</span>
-      <h3 style="margin-top:14px">Media</h3>
-      <p>Members of the news media may contact us by writing to:</p>
-      <p><a class="mail" style="font-size:20px" href="mailto:media_inquiries@wwiag.org">media_inquiries@wwiag.org</a></p>
+      <p>If you wish to contact us via U.S. mail, our address is:</p>
+      <address>WWIAG, P.O. Box 274<br>Weston, MA 02493-0274</address>
+      <p style="margin-top:18px">To contact us via email, please write to:</p>
+      <p><a class="mail" style="font-size:20px" href="mailto:{EMAIL}">{EMAIL}</a></p>
     </div>
   </div>
 </section>"""
@@ -585,8 +739,8 @@ def build_404():
 
 
 if __name__ == "__main__":
-    total = build_events()
-    build_home(total)
+    base, total = build_events()
+    build_home(base, total)
     build_programs()
     build_history()
     build_community()

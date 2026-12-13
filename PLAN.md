@@ -113,6 +113,14 @@ Quote marks (2026-12-09, after Taymour spotted “U.S. mail”): dropped the quo
 
 ## Log
 
+### 2026-12-13
+- Bug check (his ask). Website: every page's built HTML matches what `content.js` draws, no broken local links or assets, the build is repeatable, and all 30 outside links open in a browser (pluralism.org, tbewellesley.org and congregationoratid.org refuse automated checks, not people). Fixed: when an event's time wraps under its date, it no longer starts its line with a "·". `?v=` stamp 20261212b.
+- Admin page fixes, each tested on the local copy: a page opened before someone else published could erase their changes (a new event would vanish); it now refuses and offers to load the latest version. Many wrong passwords sent at the same moment could all get past the 10-try limit; now exactly 10 do. Typing in an event while its flyer uploaded was undone when the upload finished; now kept. Flyers over 3 MB would have failed on Vercel with an unclear error (Vercel refuses requests over 4.5 MB); the page and server now both say so plainly.
+
+### 2026-12-12
+- Home added as the first link in the top nav (his ask). Nav labels no longer break onto two lines, and the Menu button now takes over at 1100px instead of 1040px so the links never crowd the logo. Checked 1100 to 1440px and the phone menu. `?v=` stamp 20261212a.
+- Admin page (his notes): the sign-in card now just says "Add events and update the Planning Group list." with no password line under it; the repository name moved from the top of the editor to small print at the bottom; the local test copy's pretend repository is now called `local/wwiag-website-copy`.
+
 ### 2026-12-11
 - Built the admin page in `Projects/wwiag-admin/` (same method as the ICB admin, adapted): one shared password; edits upcoming events (title, date, time, place, description, flyer upload, sign-up link and button text), past events' wording only, and the Planning Group (title, first, last, honorary; sorted A to Z on save; heading year becomes this year when the list changes or is ticked as current). The server only ever changes `events` and `planningGroup`, refuses to drop a past event, checks dates and links, and works out "today" in Massachusetts.
 - Checked against a copy of this site with a pretend GitHub on the Mac (`tests/run-local.sh`), never a real repository: wrong, forged and 31-day-old sign-ins refused; 10 wrong passwords lock an address out; a test event and a flyer published and showed on the copied home page with its button; a past event could not be removed; a `javascript:` link and an HTML file posing as a PNG were refused; a Planning Group change sorted onto the copied Our structure page; with no GitHub token the page is a practice copy and Publish refuses. 18 rule tests pass, type check clean, no sideways scroll at 360 to 430px.

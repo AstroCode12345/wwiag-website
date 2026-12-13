@@ -19,7 +19,7 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-V = "20261209a"  # bump when styles.css, content.js or app.js change
+V = "20261212b"  # bump when styles.css, content.js or app.js change
 TODAY = date.today()
 CONTENT = json.loads((ROOT / "content.json").read_text())
 
@@ -219,7 +219,7 @@ def shell(path, title, desc, body, hero=""):
     here = ' aria-current="page"'
     nav = "".join(
         f'<a href="{href}"{here if href == path else ""}>{esc(label)}</a>'
-        for label, href in NAV
+        for label, href in [("Home", "/")] + NAV
     )
     full_title = "Weston-Wayland Interfaith Action Group" if path == "/" else f"{title} | WWIAG"
     page_path = "/404.html" if path == "/404" else path

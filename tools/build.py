@@ -19,7 +19,7 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-V = "20261212b"  # bump when styles.css, content.js or app.js change
+V = "20261219a"  # bump when styles.css, content.js or app.js change
 TODAY = date.today()
 CONTENT = json.loads((ROOT / "content.json").read_text())
 
@@ -33,9 +33,10 @@ EMAIL = "wwiagweb@gmail.com"
 ACCENT = "cream"
 
 OLD = "https://www.wwiag.org"
-# Where the new site will live. Link previews (og:image, og:url) need full
-# addresses, so change this if the site is served from somewhere else.
-SITE = "https://www.wwiag.org"
+# Where the new site lives. Link previews (og:image, og:url) and the
+# canonical tags need full addresses. It is the Vercel address for now
+# (Taymour, 2026-12-19); change it to OLD once wwiag.org points at Vercel.
+SITE = "https://wwiag-website.vercel.app"
 FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdOqO47p-yDfu2wRSDZSnw6XMIa7HGrY1lY-d34ZkPhdkEosg/viewform"
 MEMBERSHIP_PDF = OLD + "/include/WWIAG_Membership_Form.pdf"
 
@@ -636,8 +637,9 @@ def build_structure():
 </section>
 <section class="section">
   <div class="wrap">
-    <div class="section__head"><h2>The following are members of the Planning Group for <span data-planning-year>{year}</span></h2><p data-planning-honorary{honorary}>*Honorary Members</p></div>
+    <div class="section__head"><h2>The following are members of the Planning Group for <span data-planning-year>{year}</span></h2></div>
     <ul class="names" data-planning>{lis}</ul>
+    <p class="names__note" data-planning-honorary{honorary}>*Honorary Members</p>
     <div class="memorial">Since June 2022, we have sadly lost two of our founding members, <strong>Polly Dickson</strong> and <strong>Joyce Pastor</strong>, who played essential and inspiring roles since we began in 1988. We will forever be grateful for their service to WWIAG and their enduring friendship.</div>
   </div>
 </section>"""
@@ -674,7 +676,7 @@ def build_links():
                ("Boston Baha'i Community", "https://www.bostonbahais.org/", "bostonbahais.org"),
                ("Islamic Center of Boston, Wayland", "http://www.icbwayland.org/", "icbwayland.org"),
                ("St. Peter's Episcopal Church, Weston", "http://www.stpetersweston.org/", "stpetersweston.org"),
-               ("Temple Beth-Elohim, Wellesley", "http://www.tbewellesley.org/", "TBEwellesley.org"),
+               ("Temple Beth-Elohim, Wellesley", "http://www.tbewellesley.org/", "tbewellesley.org"),
                ("Temple Shir Tikva, Wayland", "http://www.shirtikva.org/", "shirtikva.org"),
                ("Congregation Or Atid, Wayland", "https://www.congregationoratid.org/", "congregationoratid.org")]
     other = [("World Council of Churches", "https://www.oikoumene.org/", "oikoumene.org"),

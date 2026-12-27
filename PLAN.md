@@ -79,7 +79,7 @@ Pass 1 calls still standing (check these):
 | Events | Superseded 2026-12-07: see "His answers" below | |
 | Wording | Old text kept; Claude wrote only labels, headings like "What's next", and the history milestones | Milestone labels summarise the history page; check them |
 | Hand-wrapped lines | Archive lines that continue in lowercase are joined | The old pages broke sentences with `<br>`; nothing else changes |
-| Images | Membership PDF still loads from wwiag.org; the potluck flyer is no longer shown | Saving local copies needs Taymour's okay |
+| Images | Membership PDF is in `documents/`, copied from the old site 2026-12-26 with Taymour's okay; the potluck flyer is no longer shown | The old address stopped working when wwiag.org moved |
 | Footer | Dropped "Last updated 12 Oct 2024" | It would be false on the new site |
 
 ### His answers, 2026-12-07
@@ -109,9 +109,13 @@ Quote marks (2026-12-09, after Taymour spotted “U.S. mail”): dropped the quo
 - The logo's wordmark is navy; the site's brand colour is the old site's maroon. Keep maroon, or move toward the logo's navy?
 - A sharper logo file (SVG or PDF) if they have one; the mark is traced from a soft PNG.
 - Is Dr. Asif Razvi on the June 2025 flyer the Planning Group's Asif Razvi (the flyer spells it Ravsi)?
-- Going live: for now (his call, 2026-12-19) both stay on his own Vercel account and GitHub repos; no transfer and no domain move yet. When wwiag.org does move, the website needs a `vercel.json` with redirects from every old wwiag.org address, `SITE` set back to `OLD`, the admin's `SITE_URL` changed, and the membership PDF copied in (it still loads from the old host).
+- Going live: wwiag.org has served this site from Vercel since 2026-12-25. Hosting is moving to the group's own Vercel and GitHub accounts (`wwiag`). Still to do: `SITE` in `tools/build.py` back to `OLD`, choose which website repo the group's Vercel uses (theirs is the fork `wwiag/wwiag-website-new`), and restore the domain's email records if anyone uses an @wwiag.org address (they were lost when the nameservers moved from Hostinger to GoDaddy).
 
 ## Log
+
+### 2026-12-26
+- wwiag.org moved to Vercel on 2026-12-25, so the old site's addresses broke. `vercel.json` now forwards all 13 old `.html` pages and the old membership form address to their new pages (the hidden 2013 holidays page goes to the home page). The membership form is now `documents/WWIAG_Membership_Form.pdf`, an exact copy from the old server, and the Contact page links to it. Tested locally: every old address and all 18 local links load.
+- The admin page's code was copied to the group's own repo, `wwiag/wwiag-update-portal`.
 
 ### 2026-12-19
 - He'll host both from his current Vercel account and GitHub repos for now, so the domain-move prep is on hold.

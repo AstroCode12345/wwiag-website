@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {"source": "/programs.html", "destination": "/programs/", "permanent": true},
+    {"source": "/upcoming.html", "destination": "/programs/", "permanent": true},
+    {"source": "/past1.html", "destination": "/events/", "permanent": true},
+    {"source": "/past2.html", "destination": "/events/", "permanent": true},
+    {"source": "/past3.html", "destination": "/events/", "permanent": true},
+    {"source": "/past4.html", "destination": "/events/", "permanent": true},
+    {"source": "/community.html", "destination": "/community-action/", "permanent": true},
+    {"source": "/history.html", "destination": "/history/", "permanent": true},
+    {"source": "/structure.html", "destination": "/structure/", "permanent": true},
+    {"source": "/news.html", "destination": "/news/", "permanent": true},
+    {"source": "/links.html", "destination": "/links/", "permanent": true},
+    {"source": "/contact.html", "destination": "/contact/", "permanent": true},
+    {"source": "/holidays.html", "destination": "/", "permanent": true},
+    {"source": "/include/WWIAG_Membership_Form.pdf", "destination": "/documents/WWIAG_Membership_Form.pdf", "permanent": true}
+  ]
+}

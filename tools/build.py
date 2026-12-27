@@ -38,7 +38,8 @@ OLD = "https://www.wwiag.org"
 # (Taymour, 2026-12-19); change it to OLD once wwiag.org points at Vercel.
 SITE = "https://wwiag-website.vercel.app"
 FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdOqO47p-yDfu2wRSDZSnw6XMIa7HGrY1lY-d34ZkPhdkEosg/viewform"
-MEMBERSHIP_PDF = OLD + "/include/WWIAG_Membership_Form.pdf"
+# Copied from the old site on 2026-12-26; vercel.json forwards its old address.
+MEMBERSHIP_PDF = "/documents/WWIAG_Membership_Form.pdf"
 
 NAV = [
     ("Programs", "/programs/"),

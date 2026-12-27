@@ -259,6 +259,8 @@ address { font-style: normal; font: 600 20px/1.45 var(--serif); margin-top: 8px;
   .foot-site__grid > :first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
+  .eyebrow__dot { display: none; }
+  .eyebrow__since { display: block; }
   body { font-size: 17px; }
   .quotes__grid, .grid-2, .contact-grid, .names, .row-links { grid-template-columns: 1fr; }
   .year { grid-template-columns: 1fr; gap: 6px; padding: 24px 0; }

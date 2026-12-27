@@ -1,0 +1,6 @@
+# Working files that visitors have no use for. They stay in the repository,
+# but Vercel leaves them off the website.
+/PLAN.md
+/serve.py
+/tools
+/data

@@ -19,7 +19,7 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-V = "20261219a"  # bump when styles.css, content.js or app.js change
+V = "20261227a"  # bump when styles.css, content.js or app.js change
 TODAY = date.today()
 CONTENT = json.loads((ROOT / "content.json").read_text())
 
@@ -33,10 +33,9 @@ EMAIL = "wwiagweb@gmail.com"
 ACCENT = "cream"
 
 OLD = "https://www.wwiag.org"
-# Where the new site lives. Link previews (og:image, og:url) and the
-# canonical tags need full addresses. It is the Vercel address for now
-# (Taymour, 2026-12-19); change it to OLD once wwiag.org points at Vercel.
-SITE = "https://wwiag-website.vercel.app"
+# Where the site lives. Link previews (og:image, og:url) and the canonical
+# tags need full addresses. wwiag.org forwards to the www form, so use www.
+SITE = OLD
 FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdOqO47p-yDfu2wRSDZSnw6XMIa7HGrY1lY-d34ZkPhdkEosg/viewform"
 # Copied from the old site on 2026-12-26; vercel.json forwards its old address.
 MEMBERSHIP_PDF = "/documents/WWIAG_Membership_Form.pdf"
@@ -466,7 +465,7 @@ def build_home(base, total):
     )
     hero = f"""<section class="hero">
   <div class="wrap">
-    <span class="eyebrow">Weston and Wayland, Massachusetts &middot; Since 1988</span>
+    <span class="eyebrow">Weston and Wayland, Massachusetts<span class="eyebrow__dot"> &middot; </span><span class="eyebrow__since">Since 1988</span></span>
     <h1>Building Community <span>Through Understanding</span></h1>
     <p class="lead">The mission of the Weston-Wayland Interfaith Action Group (WWIAG) is to build community by developing a better understanding, acceptance, and appreciation of our individual, cultural, and religious differences through education, dialogue and action.</p>
     <div class="btns">
